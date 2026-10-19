@@ -119,3 +119,24 @@ export async function getSeasonalAnime(season: string, seasonYear: number, perPa
   const data = await anilistQuery(query, { season, seasonYear, perPage });
   return data?.data?.Page?.media || [];
 }
+
+const aniListIdCache = new Map<string, number | null>();
+
+/** Resolve an AniList anime id from a show title (cached). Returns null when not found. */
+export async function findAniListId(title: string): Promise<number | null> {
+  const key = title.trim().toLowerCase();
+  if (!key) return null;
+  if (aniListIdCache.has(key)) return aniListIdCache.get(key)!;
+  try {
+    const data = await anilistQuery(
+      `query ($search: String) { Media(search: $search, type: ANIME) { id } }`,
+      { search: title },
+    );
+    const id = data?.data?.Media?.id ?? null;
+    aniListIdCache.set(key, id);
+    return id;
+  } catch {
+    aniListIdCache.set(key, null);
+    return null;
+  }
+}

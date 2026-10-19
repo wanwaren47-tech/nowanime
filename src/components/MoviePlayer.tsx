@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { findAniListId } from "@/lib/anilist";
 
 // Embed-only player. No backend / edge functions involved.
 export type ServerId = string;
@@ -24,6 +25,12 @@ interface Server {
 }
 
 export const PLAYER_SERVERS: Server[] = [
+  {
+    id: "anigato",
+    label: "AniGato",
+    movie: (id) => `https://anigato.lol/embed/movie/${id}?accent=ef3b28`,
+    tv: (id, s, e) => `https://anigato.lol/embed/series/${id}/${s}/${e}?accent=ef3b28`,
+  },
   {
     id: "cinesrc",
     label: "CineSrc",
@@ -113,7 +120,7 @@ const MoviePlayer = ({
   type = "movie",
   season = 1,
   episode = 1,
-  serverId = "cinesrc",
+  serverId = "anigato",
   onServerChange,
   title,
 }: Props) => {
@@ -152,10 +159,23 @@ const MoviePlayer = ({
     setServerIdx(nextIndex);
     onServerChange?.(id);
   };
-  const src = useMemo(
-    () => (type === "tv" ? server.tv(tmdbId, season, episode) : server.movie(tmdbId)),
-    [server, type, tmdbId, season, episode],
-  );
+  const needsAniList = server.id === "anigato" && type === "tv" && season === 1 && Boolean(title);
+  const [anilistId, setAnilistId] = useState<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!needsAniList || !title) return;
+    let active = true;
+    setAnilistId(undefined);
+    findAniListId(title).then((id) => { if (active) setAnilistId(id); });
+    return () => { active = false; };
+  }, [needsAniList, title]);
+  const src = useMemo(() => {
+    if (type !== "tv") return server.movie(tmdbId);
+    if (needsAniList) {
+      if (anilistId === undefined) return "about:blank";
+      if (anilistId) return `https://anigato.lol/embed/anime/${anilistId}/${episode}?accent=ef3b28`;
+    }
+    return server.tv(tmdbId, season, episode);
+  }, [server, type, tmdbId, season, episode, needsAniList, anilistId]);
 
   const toggleFullscreen = useCallback(async () => {
     const el = containerRef.current;
