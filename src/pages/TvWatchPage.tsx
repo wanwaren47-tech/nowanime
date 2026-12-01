@@ -154,10 +154,6 @@ const TvWatchPage = () => {
               )}
             </div>
 
-            <div className="mt-4 -mx-4 md:hidden">
-              <InlineAdRow />
-            </div>
-
             <section className="mt-4 md:hidden">
               <h3 className="text-[12px] font-semibold text-white mb-2">Episodes</h3>
               <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1 -mx-4 px-4">
@@ -187,6 +183,10 @@ const TvWatchPage = () => {
                     })}
               </div>
             </section>
+
+            <div className="md:hidden">
+              <PageBannerAd />
+            </div>
 
             {data.overview && (
               <section className="mt-4">
