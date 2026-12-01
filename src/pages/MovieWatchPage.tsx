@@ -1,7 +1,7 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Play } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
-import MoviePlayer, { ServerId } from "@/components/MoviePlayer";
+import MoviePlayer from "@/components/MoviePlayer";
 import UpNextOverlay from "@/components/player/UpNextOverlay";
 import { getNextMovie } from "@/lib/autoplay";
 import { getAutoplayEnabled } from "@/lib/autoplay";
@@ -29,7 +29,6 @@ const MovieWatchPage = () => {
   const topRated = useTopRatedAnime();
   const suggestions = trending.data || [];
   const cast = (data?.credits?.cast || []).slice(0, 15);
-  const [server, setServer] = useState<ServerId>("anigato");
   const [upNext, setUpNext] = useState<{ id: number; title: string } | null>(null);
 
   const handleEnded = async () => {
@@ -79,8 +78,6 @@ const MovieWatchPage = () => {
                 tmdbId={tmdbId || ""}
                 imdbId={ext.data?.imdb_id || null}
                 type="movie"
-                serverId={server}
-                onServerChange={setServer}
                 title={data?.title}
                 year={year}
                 poster={data?.poster_path ? img(data.poster_path, "w500") : null}
@@ -107,7 +104,7 @@ const MovieWatchPage = () => {
               </p>
             </div>
 
-            <div className="mt-3 -mx-4">
+            <div className="mt-3 -mx-4 md:hidden">
               <InlineAdRow count={4} />
             </div>
 
@@ -154,7 +151,7 @@ const MovieWatchPage = () => {
               </div>
             )}
 
-            <div className="mt-3 -mx-4">
+            <div className="mt-3 -mx-4 md:hidden">
               <InlineAdRow count={4} />
             </div>
 
