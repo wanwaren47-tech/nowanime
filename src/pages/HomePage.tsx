@@ -137,9 +137,50 @@ const HomePage = () => {
     enabled: searchedItems.length > 0,
     staleTime: 1000 * 60 * 30,
   });
+  const recommendationsBySearch = useQueries({
+    queries: searchedItems.slice(0, 3).map((item) => ({
+      queryKey: ["anime", "homepage-recommendations", item.id],
+      queryFn: async () => (await tvRecommendations(item.id)).filter(isAnime),
+      staleTime: 1000 * 60 * 30,
+    })),
+  });
+  const moreForYouItems = useMemo(() => {
+    const excludedIds = new Set(searchedItems.map((item) => item.id));
+    const unique = new Map<number, TmdbItem>();
+    recommendationsBySearch.forEach((query) => {
+      query.data?.forEach((item) => {
+        if (!excludedIds.has(item.id)) unique.set(item.id, item);
+      });
+    });
+    return Array.from(unique.values());
+  }, [recommendationsBySearch, searchedItems]);
+  const nowAnimePicks = useQuery({
+    queryKey: ["anime", "homepage-editor-picks"],
+    queryFn: () => animeDiscover({
+      sort_by: "vote_average.desc",
+      "vote_average.gte": "7.5",
+      "vote_count.gte": "500",
+    }),
+    staleTime: 1000 * 60 * 30,
+  });
+  const topPicksForYou = useQuery({
+    queryKey: ["anime", "homepage-top-picks", preferredGenreId],
+    queryFn: () => animeDiscover({
+      sort_by: "vote_average.desc",
+      "vote_average.gte": "7.0",
+      "vote_count.gte": "100",
+      ...(preferredGenreId ? { with_genres: `16,${preferredGenreId}` } : {}),
+    }),
+    staleTime: 1000 * 60 * 30,
+  });
   const hiddenGems = useQuery({
     queryKey: ["anime", "homepage-hidden-gems"],
-    queryFn: () => animeDiscover({ sort_by: "vote_average.desc", "vote_count.gte": "30", "vote_count.lte": "600" }),
+    queryFn: () => animeDiscover({
+      sort_by: "vote_average.desc",
+      "vote_average.gte": "7.2",
+      "vote_count.gte": "20",
+      "vote_count.lte": "500",
+    }),
     staleTime: 1000 * 60 * 30,
   });
   const recentlyAdded = useQuery({
@@ -241,6 +282,25 @@ const HomePage = () => {
       )}
 
       <TmdbRow title="Hidden Gems for You" items={hiddenGems.data} isLoading={hiddenGems.isLoading} type="tv" />
+
+      <TmdbRow title="NowAnime Picks" items={nowAnimePicks.data} isLoading={nowAnimePicks.isLoading} type="tv" ranked />
+
+      <TmdbRow
+        title={preferredGenreId ? `Top Picks For You · ${ANIME_GENRES[preferredGenreId]}` : "Top Picks For You"}
+        items={topPicksForYou.data}
+        isLoading={topPicksForYou.isLoading}
+        type="tv"
+        ranked
+      />
+
+      {recentSearches.length > 0 && (
+        <TmdbRow
+          title="More For You"
+          items={moreForYouItems}
+          isLoading={recommendationsBySearch.some((query) => query.isLoading)}
+          type="tv"
+        />
+      )}
 
       <InlineAdRow count={4} />
 

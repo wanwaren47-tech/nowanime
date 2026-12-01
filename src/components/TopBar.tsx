@@ -1,16 +1,8 @@
-import { Link, useLocation, useNavigate, NavLink } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Search, X, Menu, Home, Flame, Library, User, Bookmark, Heart, Settings, Shield, Download, Bell } from "lucide-react";
 import { useState, useEffect } from "react";
 import ThemeToggle from "./ThemeToggle";
 import { supabase } from "@/integrations/supabase/client";
-
-const primaryNav = [
-  { to: "/home", label: "Home", icon: Home },
-  { to: "/search", label: "Explore", icon: ExploreSquares },
-  { to: "/trending", label: "Trending", icon: Flame },
-  { to: "/library", label: "Library", icon: Library },
-  { to: "/my-list", label: "My List", icon: Bookmark },
-];
 
 const mobileNav = [
   { to: "/home", label: "Home", icon: Home },
@@ -96,27 +88,7 @@ const TopBar = () => {
             <span className="hidden md:inline font-serif text-lg tracking-tight text-foreground">NowAnime</span>
           </Link>
 
-          {/* Centered pill nav — desktop */}
-          <nav className="hidden md:flex items-center gap-0.5 mx-4 rounded-full bg-white/[0.04] backdrop-blur border border-white/[0.06] px-1.5 py-1">
-            {primaryNav.map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  `flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors ${
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                  }`
-                }
-              >
-                <Icon className={`w-3.5 h-3.5 ${label === "Trending" ? "burning-flame" : ""}`} />
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-
-          {/* Inline ad slot — desktop only, between nav and search */}
+          {/* Inline ad slot — desktop only, between brand and search */}
           <div className="hidden lg:flex flex-1 justify-center min-w-0 px-2">
             <div
               aria-label="Advertisement"

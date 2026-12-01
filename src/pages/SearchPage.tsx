@@ -8,15 +8,49 @@ import InlineAdRow from "@/components/InlineAdRow";
 
 import { fetchList, searchTv, img, type TmdbItem } from "@/lib/tmdb";
 import { recordRecentSearch } from "@/lib/recentSearches";
+import { searchAnime as searchAniListAnime } from "@/lib/anilist";
+
+interface LiveAnimeSearch {
+  items: TmdbItem[];
+  corrections: string[];
+}
 
 // Anime-only search: TMDB tv genre 16 (Animation) + Japanese origin.
-const searchAnime = async (q: string): Promise<TmdbItem[]> => {
-  if (!q.trim()) return [];
-  const results = await searchTv(q);
-  return results.filter(
-    (r: any) =>
-      r.genre_ids?.includes(16) && (r.original_language === "ja" || !r.original_language),
+const searchAnime = async (query: string): Promise<LiveAnimeSearch> => {
+  const normalizedQuery = query.trim();
+  if (!normalizedQuery) return { items: [], corrections: [] };
+
+  const [tmdbResults, aniListResults] = await Promise.all([
+    searchTv(normalizedQuery).catch(() => []),
+    normalizedQuery.length >= 3 ? searchAniListAnime(normalizedQuery, 8).catch(() => []) : Promise.resolve([]),
+  ]);
+  const animeResults = tmdbResults.filter(
+    (item) => item.genre_ids?.includes(16) && (item.original_language === "ja" || !item.original_language),
   );
+  const normalizeTitle = (value: string) => value.toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
+  const queryKey = normalizeTitle(normalizedQuery);
+  const corrections = Array.from(new Set(
+    aniListResults
+      .flatMap((item) => [item.title.english, item.title.romaji])
+      .filter((title): title is string => Boolean(title))
+      .filter((title) => normalizeTitle(title) !== queryKey),
+  )).slice(0, 4);
+
+  if (animeResults.length >= 6 || corrections.length === 0) {
+    return { items: animeResults, corrections };
+  }
+
+  const fallbackResults = await Promise.all(
+    corrections.slice(0, 3).map((title) => searchTv(title).catch(() => [])),
+  );
+  const unique = new Map<number, TmdbItem>();
+  [...animeResults, ...fallbackResults.flat()].forEach((item) => {
+    if (item.genre_ids?.includes(16) && (item.original_language === "ja" || !item.original_language)) {
+      unique.set(item.id, item);
+    }
+  });
+
+  return { items: Array.from(unique.values()), corrections };
 };
 
 const trendingAnime = () => {
@@ -93,23 +127,17 @@ const SearchPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQ = searchParams.get("q") || "";
   const [query, setQuery] = useState(initialQ);
-  const [searchQuery, setSearchQuery] = useState(initialQ);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const debouncedQuery = useDebounced(query, 220);
+  const debouncedQuery = useDebounced(query, 300);
 
-  const { data: liveSuggest = [] } = useQuery({
+  const { data: liveSearch = { items: [], corrections: [] }, isFetching } = useQuery<LiveAnimeSearch>({
     queryKey: ["anime-search-live", debouncedQuery],
     queryFn: () => searchAnime(debouncedQuery),
     enabled: debouncedQuery.trim().length > 1,
-    staleTime: 1000 * 60,
-  });
-
-  const { data: results = [], isFetching } = useQuery<TmdbItem[]>({
-    queryKey: ["anime-search", searchQuery],
-    queryFn: () => (searchQuery.trim() ? searchAnime(searchQuery) : trendingAnime()),
     staleTime: 1000 * 60 * 10,
   });
+  const results = liveSearch.items;
 
   const { data: trending = [] } = useQuery({
     queryKey: ["anime-search-trending"],
@@ -120,16 +148,20 @@ const SearchPage = () => {
   const handleSearch = (q: string) => {
     const normalized = q.trim();
     if (normalized) recordRecentSearch(normalized);
-    setSearchQuery(normalized);
+    setQuery(normalized);
     setSearchParams(normalized ? { q: normalized } : {});
     setSuggestOpen(false);
   };
 
   useEffect(() => {
+    setQuery(initialQ);
     if (initialQ.trim()) recordRecentSearch(initialQ);
   }, [initialQ]);
 
-  const openItem = (item: TmdbItem) => navigate(`/tv/${item.id}`);
+  const openItem = (item: TmdbItem) => {
+    if (debouncedQuery.trim()) recordRecentSearch(debouncedQuery);
+    navigate(`/tv/${item.id}`);
+  };
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
@@ -139,13 +171,13 @@ const SearchPage = () => {
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
 
-  const showExplore = !searchQuery;
+  const showExplore = !debouncedQuery.trim();
 
   return (
     <AppLayout>
       <SEO
-        title={searchQuery ? `${searchQuery} – Search – NowAnime` : "Explore Anime – NowAnime"}
-        description={searchQuery ? `Anime search results for "${searchQuery}" on NowAnime.` : "Explore trending, popular and top-rated anime on NowAnime."}
+        title={debouncedQuery ? `${debouncedQuery} – Search – NowAnime` : "Explore Anime – NowAnime"}
+        description={debouncedQuery ? `Anime search results for "${debouncedQuery}" on NowAnime.` : "Explore trending, popular and top-rated anime on NowAnime."}
       />
       <div className="px-5 pt-4" style={{ background: "#000" }}>
         <div ref={wrapRef} className="relative flex items-center gap-2 mb-4">
@@ -170,28 +202,24 @@ const SearchPage = () => {
             )}
           </div>
 
-          {suggestOpen && liveSuggest.length > 0 && (
+          {suggestOpen && liveSearch.corrections.length > 0 && (
             <div
-              className="absolute left-9 right-0 top-full mt-1.5 z-50 rounded-xl overflow-hidden shadow-2xl"
+              className="absolute left-9 right-0 top-full z-50 mt-1.5 max-h-72 overflow-y-auto rounded-xl shadow-2xl"
               style={{ background: "#141414", border: "1px solid rgba(255,255,255,0.1)" }}
             >
-              {liveSuggest.slice(0, 6).map((s: any) => {
-                const title = s.name || s.title || "Untitled";
-                const date = s.first_air_date || "";
+              <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-white/45">
+                Similar titles
+              </p>
+              {liveSearch.corrections.map((title) => {
                 return (
                   <button
-                    key={s.id}
-                    onClick={() => { navigate(`/tv/${s.id}`); setSuggestOpen(false); }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left hover:bg-white/5 border-b border-white/5 last:border-b-0"
+                    key={title}
+                    type="button"
+                    onClick={() => handleSearch(title)}
+                    className="flex min-h-10 w-full items-center gap-2 border-t border-white/5 px-3 py-2 text-left text-xs font-medium text-white transition hover:bg-white/5"
                   >
-                    <div className="w-9 h-12 rounded overflow-hidden bg-black/50 flex-shrink-0">
-                      {s.poster_path && <img src={img(s.poster_path, "w200") || ""} alt="" className="w-full h-full object-cover" loading="lazy" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[11.5px] font-semibold text-white truncate">{title}</p>
-                      <p className="text-[10px] text-white/50">Anime{date ? ` · ${date.slice(0, 4)}` : ""}</p>
-                    </div>
-                    <Search className="w-3 h-3 text-white/40" />
+                    <Search className="h-3.5 w-3.5 shrink-0 text-white/45" />
+                    <span className="truncate">{title}</span>
                   </button>
                 );
               })}
@@ -215,13 +243,31 @@ const SearchPage = () => {
           </>
         ) : (
           <>
-            {isFetching ? (
+            {isFetching && results.length === 0 ? (
               <div className="flex items-center justify-center h-32">
                 <Loader2 className="w-5 h-5 animate-spin" style={{ color: "hsl(var(--primary))" }} />
               </div>
             ) : results.length === 0 ? (
               <div className="py-6">
-                <p className="text-xs text-white/60 mb-4 text-center">No anime matches for "{searchQuery}".</p>
+                <p className="text-xs text-white/60 mb-4 text-center">
+                  {liveSearch.corrections.length > 0
+                    ? "No exact match. Try one of these similar titles."
+                    : `No anime matches for "${debouncedQuery}" yet.`}
+                </p>
+                {liveSearch.corrections.length > 0 && (
+                  <div className="mb-5 flex flex-wrap justify-center gap-2">
+                    {liveSearch.corrections.map((title) => (
+                      <button
+                        key={title}
+                        type="button"
+                        onClick={() => handleSearch(title)}
+                        className="min-h-10 rounded-md border border-white/10 bg-white/5 px-3 text-xs font-medium text-white hover:bg-white/10"
+                      >
+                        {title}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {trending.length > 0 && (
                   <div className="text-left">
                     <h3 className="text-[11px] font-semibold text-white/80 mb-2">You might like</h3>
@@ -236,7 +282,8 @@ const SearchPage = () => {
             ) : (
               <>
                 <p className="text-[10px] text-white/50 mb-2">
-                  {results.length} anime result{results.length === 1 ? "" : "s"} for "{searchQuery}"
+                  {results.length} anime result{results.length === 1 ? "" : "s"} for "{debouncedQuery}"
+                  {isFetching && <span className="ml-2 text-primary">Updating…</span>}
                 </p>
                 <ResultGrid items={results} onOpen={openItem} />
               </>
