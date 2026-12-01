@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Copy, Download, ExternalLink, Share2 } from "lucide-react";
+import { ArrowLeft, Check, Copy, Download, ExternalLink, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import SEO from "@/components/SEO";
@@ -8,7 +8,7 @@ const REQUIRED_SHARES = 5;
 const SHARE_COUNT_KEY = "nowanime-install-share-count";
 const SITE_URL = "https://nowanime.store/";
 const SHARE_MESSAGE =
-  "Hey! 👋 I’ve been watching anime on NowAnime and thought you might enjoy it too. You can explore anime series and movies, and download supported titles for offline viewing. Check it out: https://nowanime.store/";
+  "Hey! 👋 I've been using this site for a while to watch and download anime for free and I thought I'd share it with you today, it's called NowAnime and you can watch different anime series, discover new titles and download your favourites to watch offline too with no annoying redirects or pop-ups, thought you might enjoy it too 😊 here is the\n\nOfficial Link: https://nowanime.store/\n\nhope you enjoy";
 const ENCODED_MESSAGE = encodeURIComponent(SHARE_MESSAGE);
 const ENCODED_SITE_URL = encodeURIComponent(SITE_URL);
 
@@ -56,8 +56,8 @@ const InstallAppPage = () => {
         setShareCount(restoredCount);
       }
     } catch (error) {
-      console.error("[InstallAppPage] read share progress", error);
-      setStorageWarning("Share progress may reset if you leave or reload this page.");
+      console.error("[InstallAppPage] read invitation progress", error);
+      setStorageWarning("Invitation progress may reset if you leave or reload this page.");
     }
   }, []);
 
@@ -66,8 +66,8 @@ const InstallAppPage = () => {
     try {
       localStorage.setItem(SHARE_COUNT_KEY, String(shareCount));
     } catch (error) {
-      console.error("[InstallAppPage] save share progress", error);
-      setStorageWarning("Share progress may reset if you leave or reload this page.");
+      console.error("[InstallAppPage] save invitation progress", error);
+      setStorageWarning("Invitation progress may reset if you leave or reload this page.");
     }
   }, [shareCount]);
 
@@ -84,8 +84,8 @@ const InstallAppPage = () => {
     setShareCount(nextCount);
     setShareFeedback(
       nextCount === REQUIRED_SHARES
-        ? "That’s five share actions. Your APK download is unlocked."
-        : `Share action counted: ${nextCount} of ${REQUIRED_SHARES}.`,
+        ? "That's five invited friends. Your APK download is unlocked."
+        : `Invitation counted: ${nextCount} of ${REQUIRED_SHARES} friends.`,
     );
   }, []);
 
@@ -124,7 +124,7 @@ const InstallAppPage = () => {
     pendingRef.current = true;
     leftPageRef.current = false;
     setPendingShare(true);
-    setShareFeedback("Return to this page after opening the platform to count this share action.");
+    setShareFeedback("Return to this page after opening the platform to count this friend invite.");
     void copyMessage();
   };
 
@@ -132,7 +132,7 @@ const InstallAppPage = () => {
     <main className="min-h-svh bg-nowanime-app px-5 py-8 text-foreground sm:py-12">
       <SEO
         title="Download the NowAnime App"
-        description="Share NowAnime with friends and download the Android app."
+        description="Invite five friends to NowAnime and download the Android app."
       />
       <div className="mx-auto w-full max-w-xl">
         <Link
@@ -150,16 +150,16 @@ const InstallAppPage = () => {
           <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-primary">NowAnime</p>
           <h1 className="text-2xl font-bold leading-tight">Get the NowAnime app</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-            Share NowAnime with friends in five share actions to unlock the Android app download.
+            Invite 5 friends to NowAnime to unlock the Android app download.
           </p>
         </header>
 
         <section className="rounded-2xl border border-border bg-card/80 p-4 shadow-xl sm:p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold">Share NowAnime</h2>
+              <h2 className="text-sm font-semibold">Invite your friends</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                {shareCount} of {REQUIRED_SHARES} share actions
+                {shareCount} of {REQUIRED_SHARES} friends invited
               </p>
             </div>
             <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-foreground">
@@ -169,7 +169,7 @@ const InstallAppPage = () => {
 
           <div
             role="progressbar"
-            aria-label="Share actions completed"
+            aria-label="Friend invitations completed"
             aria-valuemin={0}
             aria-valuemax={REQUIRED_SHARES}
             aria-valuenow={shareCount}
@@ -200,7 +200,7 @@ const InstallAppPage = () => {
             {copied ? "Message copied" : "Copy message"}
           </button>
 
-          <h3 className="mb-2 mt-6 text-xs font-semibold">Choose a platform</h3>
+          <h3 className="mb-2 mt-6 text-xs font-semibold">Invite through</h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {SHARE_PLATFORMS.map((platform) => (
               <a
@@ -221,14 +221,14 @@ const InstallAppPage = () => {
           </div>
 
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            After opening a platform, return here to count the action. Instagram, Threads, and Discord may require you to paste the copied message yourself.
+            After opening a platform, return here to count the invite. Instagram, Threads, and Discord may require you to paste the copied message yourself.
           </p>
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
             This page can count a return from a platform, but cannot verify that a message was sent or who received it.
           </p>
           {pendingShare && (
             <p role="status" className="mt-3 rounded-lg border border-border bg-secondary/60 px-3 py-2 text-xs text-foreground">
-              Return to this page after sharing to update your progress.
+              Return to this page after inviting a friend to update your progress.
             </p>
           )}
           {shareFeedback && (
@@ -258,8 +258,8 @@ const InstallAppPage = () => {
                 disabled
                 className="flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-secondary px-4 py-3 text-sm font-semibold text-muted-foreground"
               >
-                <Share2 className="h-4 w-4" aria-hidden="true" />
-                Complete {REQUIRED_SHARES - shareCount} more share actions to unlock
+                <Users className="h-4 w-4" aria-hidden="true" />
+                Invite {REQUIRED_SHARES - shareCount} more friends to unlock
               </button>
             )}
             <p className="mt-3 text-center text-[11px] text-muted-foreground">

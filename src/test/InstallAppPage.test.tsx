@@ -29,7 +29,7 @@ describe("InstallAppPage", () => {
     container.remove();
   });
 
-  it("counts a share after returning from a platform and unlocks at five", async () => {
+  it("counts an invite after returning from a platform and unlocks at five", async () => {
     await act(async () => {
       root.render(
         <HelmetProvider>
@@ -43,7 +43,7 @@ describe("InstallAppPage", () => {
     const progress = container.querySelector('[role="progressbar"]');
     const downloadButton = () =>
       Array.from(container.querySelectorAll("button")).find((button) =>
-        button.textContent?.includes("Complete"),
+        button.textContent?.includes("Invite"),
       );
     const copyButton = () =>
       Array.from(container.querySelectorAll("button")).find((button) =>
