@@ -248,6 +248,8 @@ const HomePage = () => {
       <TmdbRow title="Popular Right Now" items={popular.data} isLoading={popular.isLoading} type="tv" viewAll="/anime" ranked />
       <TmdbRow title="Recently Added" items={recentlyAdded.data} isLoading={recentlyAdded.isLoading} type="tv" viewAll="/anime" />
 
+      <InlineAdRow count={4} />
+
       <section aria-labelledby="new-episodes-heading" className="mb-7 md:mb-9">
         <h2 id="new-episodes-heading" className="mb-3 px-[4%] text-lg font-bold text-foreground sm:text-xl md:text-2xl">New Episodes</h2>
         <div className="flex snap-x snap-proximity gap-3 overflow-x-auto px-[4%] pb-3 scrollbar-hide md:gap-5">
@@ -271,6 +273,8 @@ const HomePage = () => {
       <TmdbRow title="Top Rated Anime" items={topRated.data} isLoading={topRated.isLoading} type="tv" viewAll="/anime" ranked />
       <TmdbRow title="Most Watched" items={mostWatched.data} isLoading={mostWatched.isLoading} type="tv" ranked />
       <TmdbRow title="Hidden Gems" items={hiddenGems.data} isLoading={hiddenGems.isLoading} type="tv" />
+
+      <InlineAdRow count={4} />
 
       {/* Made For You appears only after meaningful local activity. */}
       {hasViewingHistory || recentSearches.length > 0 ? (
