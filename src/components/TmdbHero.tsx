@@ -31,15 +31,15 @@ const TmdbHero = ({ isLoading }: TmdbHeroProps) => {
     if (slides.length === 0) return;
     const timer = setInterval(() => setIndex((current) => (current + 1) % slides.length), SLIDE_DURATION);
     return () => clearInterval(timer);
-  }, [index, slides.length]);
+  }, [slides.length]);
 
   if (isLoading || slides.length === 0) {
     return <div className="relative w-full h-[42vh] sm:h-[55vh] md:h-[72vh] bg-gradient-to-br from-card to-background animate-pulse" />;
   }
 
-  const item = slides[index] as any;
+  const item = slides[index];
   const backdrop = img(item.backdrop_path, "original") || img(item.poster_path, "original");
-  const title = item.name || item.title;
+  const title = item.title;
   const year = (item.first_air_date || item.release_date || "").slice(0, 4);
   const genres = (item.genre_ids || []).map((id: number) => GENRE_NAMES[id]).filter(Boolean).slice(0, 2);
 
@@ -81,14 +81,14 @@ const TmdbHero = ({ isLoading }: TmdbHeroProps) => {
         <div className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-3">
           <Link
             to={`/watch/tv/${item.id}/1/1`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:brightness-110 active:scale-[0.98] sm:px-6"
+            className="inline-flex min-h-12 items-center gap-2 rounded-md px-6 py-3 text-sm font-bold text-primary-foreground transition hover:brightness-110 active:scale-[0.98] md:text-[15px] sm:px-7"
             style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-primary)" }}
           >
             <Play className="h-4 w-4 fill-current" /> Watch Now
           </Link>
           <Link
             to={`/tv/${item.id}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-white/20 bg-black/25 px-5 py-2.5 text-sm font-semibold text-foreground backdrop-blur transition hover:bg-white/10 sm:px-6"
+            className="inline-flex min-h-12 items-center gap-2 rounded-md border border-white/20 bg-black/25 px-6 py-3 text-sm font-bold text-foreground backdrop-blur transition hover:bg-white/10 md:text-[15px] sm:px-7"
           >
             <Info className="h-4 w-4" /> More Details
           </Link>

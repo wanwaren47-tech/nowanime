@@ -60,9 +60,9 @@ const TmdbContinueRow = () => {
   if (items.length === 0) return null;
 
   return (
-    <section className="mb-7">
-      <h2 className="text-base font-semibold text-foreground px-[4%] mb-3">Continue Watching</h2>
-      <div className="flex gap-3 px-[4%] overflow-x-auto scrollbar-hide pb-2">
+    <section className="mb-7 md:mb-9">
+      <h2 className="mb-3 px-[4%] text-lg font-bold text-foreground sm:text-xl md:text-2xl">Continue Watching</h2>
+      <div className="flex gap-3 px-[4%] pb-3 overflow-x-auto scrollbar-hide md:gap-5">
         {items.map(it => {
           const watchTo =
             it.type === "tv"
@@ -73,7 +73,7 @@ const TmdbContinueRow = () => {
             <Link
               key={`${it.type}-${it.id}-${it.season}-${it.episode}`}
               to={watchTo}
-              className="group flex-shrink-0 w-[180px]"
+              className="group w-[190px] flex-shrink-0 sm:w-[210px] md:w-[230px]"
             >
               <div className="aspect-video rounded-lg overflow-hidden relative bg-card">
                 <img src={poster} alt={it.title} className="w-full h-full object-cover" loading="lazy" />
@@ -88,9 +88,9 @@ const TmdbContinueRow = () => {
                   </div>
                 )}
               </div>
-              <p className="text-[12px] font-medium text-foreground mt-1.5 line-clamp-1">{it.title}</p>
+              <p className="mt-2 line-clamp-1 text-[12px] font-semibold text-foreground md:text-[13px]">{it.title}</p>
               {it.type === "tv" && (
-                <p className="text-[10px] text-muted-foreground">S{it.season} · E{it.episode}</p>
+                <p className="text-[11px] text-muted-foreground">S{it.season} · E{it.episode}</p>
               )}
             </Link>
           );

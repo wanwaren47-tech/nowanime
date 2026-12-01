@@ -10,7 +10,7 @@ import TmdbContinueRow from "@/components/TmdbContinueRow";
 import InlineAdRow from "@/components/InlineAdRow";
 import { fetchList, tmdb, tvRecommendations, type TmdbItem } from "@/lib/tmdb";
 import TmdbCard from "@/components/TmdbCard";
-import { useTrendingAnime } from "@/hooks/useAnimeContent";
+import { usePopularAnime, useTopRatedAnime, useTrendingAnime } from "@/hooks/useAnimeContent";
 import { clearLocalHistory, getRecentSearches, HISTORY_CHANGE_EVENT } from "@/lib/recentSearches";
 
 // Discover anime with custom params (TMDB).
@@ -26,17 +26,18 @@ const animeDiscover = (extra: Record<string, string> = {}) => {
 };
 
 const GENRES = [
-  { label: "Action", slug: "action" },
-  { label: "Adventure", slug: "adventure" },
-  { label: "Romance", slug: "romance" },
-  { label: "Comedy", slug: "comedy" },
-  { label: "Fantasy", slug: "fantasy" },
-  { label: "Isekai", slug: "isekai" },
-  { label: "Horror", slug: "horror" },
-  { label: "Supernatural", slug: "supernatural" },
-  { label: "Thriller", slug: "thriller" },
-  { label: "School", slug: "school" },
-  { label: "Slice of Life", slug: "slice-of-life" },
+  { title: "Action & Adventure", params: { with_genres: "16,10759" } },
+  { title: "Romance", params: { with_genres: "16,10749" } },
+  { title: "Comedy", params: { with_genres: "16,35" } },
+  { title: "Fantasy", params: { with_genres: "16,10765" } },
+  { title: "Isekai", params: { with_keywords: "246716" } },
+  { title: "Supernatural", params: { with_keywords: "6152" } },
+  { title: "Thriller & Mystery", params: { with_genres: "16,9648" } },
+  { title: "Horror", params: { with_keywords: "10292" } },
+  { title: "Sci-Fi & Mecha", params: { with_keywords: "4344" } },
+  { title: "Slice of Life & School", params: { with_keywords: "210024,6270" } },
+  { title: "Sports", params: { with_keywords: "6075" } },
+  { title: "Drama", params: { with_genres: "16,18" } },
 ];
 
 const ANIME_GENRES: Record<number, string> = {
@@ -60,7 +61,16 @@ interface NewEpisodeItem extends TmdbItem {
 
 const HomePage = () => {
   const trending = useTrendingAnime();
+  const popular = usePopularAnime();
+  const topRated = useTopRatedAnime();
   const [recentSearches, setRecentSearches] = useState(getRecentSearches);
+  const [hasViewingHistory, setHasViewingHistory] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem("bb-continue-watching") || localStorage.getItem("continue_watching"));
+    } catch {
+      return false;
+    }
+  });
   const searchQueries = useQueries({
     queries: recentSearches.slice(0, 3).map((query) => ({
       queryKey: ["anime", "homepage-search", query],
@@ -71,7 +81,14 @@ const HomePage = () => {
   });
 
   useEffect(() => {
-    const refresh = () => setRecentSearches(getRecentSearches());
+    const refresh = () => {
+      setRecentSearches(getRecentSearches());
+      try {
+        setHasViewingHistory(Boolean(localStorage.getItem("bb-continue-watching") || localStorage.getItem("continue_watching")));
+      } catch {
+        setHasViewingHistory(false);
+      }
+    };
     window.addEventListener("storage", refresh);
     window.addEventListener(HISTORY_CHANGE_EVENT, refresh);
     return () => {
@@ -88,6 +105,23 @@ const HomePage = () => {
     return Array.from(unique.values());
   }, [searchQueries]);
 
+  const genreCollections = useQueries({
+    queries: GENRES.map((genre) => ({
+      queryKey: ["anime", "homepage-genre", genre.title],
+      queryFn: () => {
+        const params = new URLSearchParams({
+          sort_by: "popularity.desc",
+          with_genres: "16",
+          with_original_language: "ja",
+          include_adult: "false",
+          ...genre.params,
+        });
+        return fetchList(`/discover/tv?${params.toString()}`, "tv");
+      },
+      staleTime: 1000 * 60 * 30,
+    })),
+  });
+
   const preferredGenreId = useMemo(() => {
     const counts = new Map<number, number>();
     searchedItems.forEach((item) => {
@@ -97,6 +131,12 @@ const HomePage = () => {
     });
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   }, [searchedItems]);
+
+  const mostWatched = useQuery({
+    queryKey: ["anime", "homepage-most-watched"],
+    queryFn: () => animeDiscover({ sort_by: "popularity.desc", "vote_count.gte": "500" }),
+    staleTime: 1000 * 60 * 30,
+  });
 
   const trendingInInterests = useQuery({
     queryKey: ["anime", "homepage-interests", preferredGenreId],
@@ -200,128 +240,121 @@ const HomePage = () => {
 
       <TmdbHero item={heroItem} type="tv" isLoading={trending.isLoading} />
 
+      <TmdbContinueRow />
       <InlineAdRow count={4} />
 
-      {recentSearches.length > 0 && (
-        <TmdbRow
-          title={`Because You Searched For ${recentSearches[0]}`}
-          items={searchedItems}
-          isLoading={searchQueries.some((query) => query.isLoading)}
-          type="tv"
-          viewAll={`/search?q=${encodeURIComponent(recentSearches[0])}`}
-        />
-      )}
+      {/* Universal discovery */}
+      <TmdbRow title="Trending Anime" items={trending.data} isLoading={trending.isLoading} type="tv" viewAll="/trending" ranked />
+      <TmdbRow title="Popular Right Now" items={popular.data} isLoading={popular.isLoading} type="tv" viewAll="/anime" ranked />
+      <TmdbRow title="Recently Added" items={recentlyAdded.data} isLoading={recentlyAdded.isLoading} type="tv" viewAll="/anime" />
 
-      <TmdbRow
-        title={preferredGenreId ? `Trending in ${ANIME_GENRES[preferredGenreId]}` : "Trending in Your Interests"}
-        items={trendingInInterests.data}
-        isLoading={trendingInInterests.isLoading}
-        type="tv"
-        viewAll="/trending"
-        ranked
-      />
-
-      <TmdbContinueRow />
-
-      <section aria-labelledby="new-episodes-heading" className="mb-6 md:mb-8">
-        <h2 id="new-episodes-heading" className="mb-3 px-[4%] text-lg font-semibold text-foreground sm:text-xl">
-          New Episodes for You
-        </h2>
-        <div className="flex snap-x snap-proximity gap-2.5 overflow-x-auto px-[4%] pb-2 scrollbar-hide sm:gap-4">
+      <section aria-labelledby="new-episodes-heading" className="mb-7 md:mb-9">
+        <h2 id="new-episodes-heading" className="mb-3 px-[4%] text-lg font-bold text-foreground sm:text-xl md:text-2xl">New Episodes</h2>
+        <div className="flex snap-x snap-proximity gap-3 overflow-x-auto px-[4%] pb-3 scrollbar-hide md:gap-5">
           {newEpisodes.isLoading
             ? Array.from({ length: 6 }).map((_, index) => (
-                <div key={index} className="aspect-[2/3] w-[104px] shrink-0 animate-pulse rounded-xl bg-card sm:w-[124px] md:w-[146px]" />
+                <div key={index} className="aspect-[2/3] w-[112px] shrink-0 animate-pulse rounded-lg bg-card sm:w-[132px] md:w-[154px] lg:w-[172px]" />
               ))
-            : newEpisodes.data?.map((item) => (
-                <div key={item.id} className="w-[104px] shrink-0 snap-start sm:w-[124px] md:w-[146px]">
+            : (newEpisodes.data?.length ? newEpisodes.data : recentlyAdded.data)?.slice(0, 20).map((item) => (
+                <div key={item.id} className="w-[112px] shrink-0 snap-start sm:w-[132px] md:w-[154px] lg:w-[172px]">
                   <TmdbCard item={item} type="tv" />
-                  <p className="mt-1 truncate text-[10px] font-medium text-primary sm:text-xs">
-                    NEW · S{item.season_number} E{item.episode_number}
+                  <p className="mt-1.5 truncate text-[11px] font-semibold text-primary">
+                    {(item as NewEpisodeItem).episode_number
+                      ? `NEW · S${(item as NewEpisodeItem).season_number} E${(item as NewEpisodeItem).episode_number}`
+                      : "RECENT EPISODE"}
                   </p>
-                  <p className="truncate text-[10px] text-muted-foreground" title={item.episode_name}>{item.episode_name}</p>
                 </div>
               ))}
         </div>
       </section>
 
-      <InlineAdRow count={4} />
+      <TmdbRow title="Top Rated Anime" items={topRated.data} isLoading={topRated.isLoading} type="tv" viewAll="/anime" ranked />
+      <TmdbRow title="Most Watched" items={mostWatched.data} isLoading={mostWatched.isLoading} type="tv" ranked />
+      <TmdbRow title="Hidden Gems" items={hiddenGems.data} isLoading={hiddenGems.isLoading} type="tv" />
 
-      {recentSearches.length > 0 && (
-        <TmdbRow title="More Like What You Love" items={similarAnime.data} isLoading={similarAnime.isLoading} type="tv" />
-      )}
-
-      {recentSearches.length > 0 && (
-        <section className="mb-7 px-[4%]">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground sm:text-xl">
-              <Search className="h-4 w-4 text-primary" /> Your Recent Searches
-            </h2>
+      {/* Made For You appears only after meaningful local activity. */}
+      {hasViewingHistory || recentSearches.length > 0 ? (
+        <section aria-labelledby="made-for-you" className="mb-7 border-y border-border/60 bg-card/20 py-7 md:mb-9 md:py-9">
+          <div className="mb-4 flex items-center justify-between px-[4%]">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Personalized for you</p>
+              <h2 id="made-for-you" className="mt-1 text-xl font-bold text-foreground md:text-2xl">Made For You</h2>
+            </div>
             <button
               type="button"
               onClick={() => {
                 clearLocalHistory();
                 setRecentSearches([]);
+                setHasViewingHistory(false);
               }}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-xs font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground"
             >
-              <Trash2 className="h-3.5 w-3.5" /> Clear history
+              <Trash2 className="h-4 w-4" /> Clear history
             </button>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-            {recentSearches.map((query) => (
-              <Link
-                key={query}
-                to={`/search?q=${encodeURIComponent(query)}`}
-                className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-foreground transition hover:border-primary/50 hover:bg-secondary"
-              >
-                <Clock3 className="h-3.5 w-3.5 text-muted-foreground" /> {query}
-              </Link>
-            ))}
-          </div>
+
+          <TmdbRow
+            title="Picked For You"
+            items={topPicksForYou.data}
+            isLoading={topPicksForYou.isLoading}
+            type="tv"
+            ranked
+          />
+
+          {recentSearches.length > 0 && (
+            <TmdbRow
+              title="Because You Searched For"
+              items={searchedItems.length ? searchedItems : undefined}
+              isLoading={searchQueries.some((query) => query.isLoading)}
+              type="tv"
+              viewAll={`/search?q=${encodeURIComponent(recentSearches[0])}`}
+            />
+          )}
+
+          {similarAnime.data?.length ? (
+            <TmdbRow title="More Like What You Love" items={similarAnime.data} isLoading={similarAnime.isLoading} type="tv" />
+          ) : null}
+
+          {preferredGenreId ? (
+            <TmdbRow
+              title="Your Anime Interests"
+              items={trendingInInterests.data}
+              isLoading={trendingInInterests.isLoading}
+              type="tv"
+              ranked
+            />
+          ) : null}
+
+          {recentSearches.length > 0 && (
+            <div className="px-[4%]">
+              <div className="flex flex-wrap gap-2">
+                {recentSearches.map((query) => (
+                  <Link
+                    key={query}
+                    to={`/search?q=${encodeURIComponent(query)}`}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-foreground transition hover:border-primary/50 hover:bg-secondary"
+                  >
+                    <Clock3 className="h-3.5 w-3.5 text-muted-foreground" /> {query}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
-      )}
+      ) : null}
 
-      <TmdbRow title="Hidden Gems for You" items={hiddenGems.data} isLoading={hiddenGems.isLoading} type="tv" />
-
-      <TmdbRow title="NowAnime Picks" items={nowAnimePicks.data} isLoading={nowAnimePicks.isLoading} type="tv" ranked />
-
-      <TmdbRow
-        title={preferredGenreId ? `Top Picks For You · ${ANIME_GENRES[preferredGenreId]}` : "Top Picks For You"}
-        items={topPicksForYou.data}
-        isLoading={topPicksForYou.isLoading}
-        type="tv"
-        ranked
-      />
-
-      {recentSearches.length > 0 && (
-        <TmdbRow
-          title="More For You"
-          items={moreForYouItems}
-          isLoading={recommendationsBySearch.some((query) => query.isLoading)}
-          type="tv"
-        />
-      )}
-
-      <InlineAdRow count={4} />
-
-      <TmdbRow title="Popular This Week" items={trending.data} isLoading={trending.isLoading} type="tv" viewAll="/trending" ranked />
-      <TmdbRow title="Recently Added" items={recentlyAdded.data} isLoading={recentlyAdded.isLoading} type="tv" viewAll="/anime" />
-
-      <section aria-labelledby="explore-genres" className="mb-8">
-        <h2 id="explore-genres" className="mb-3 px-[4%] text-lg font-semibold text-foreground sm:text-xl">Explore by Genre</h2>
-        <div className="grid grid-cols-2 gap-2 px-[4%] sm:grid-cols-3 lg:grid-cols-4">
-          {GENRES.map(({ label, slug }, index) => (
-            <Link
-              key={slug}
-              to={`/genre/${slug}`}
-              className="flex min-h-14 items-center justify-between rounded-md border border-border/70 bg-card/70 px-3 text-sm font-medium text-foreground transition hover:border-primary/50 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-16 sm:px-4"
-            >
-              <span>{label}</span>
-              <span className="font-serif text-xl text-primary/70">{String(index + 1).padStart(2, "0")}</span>
-            </Link>
-          ))}
+      {/* Twelve genre collections */}
+      {GENRES.map((genre, index) => (
+        <div key={genre.title}>
+          <TmdbRow
+            title={genre.title}
+            items={genreCollections[index]?.data}
+            isLoading={genreCollections[index]?.isLoading}
+            type="tv"
+          />
+          {(index === 3 || index === 8) && <InlineAdRow count={4} />}
         </div>
-      </section>
+      ))}
     </AppLayout>
   );
 };

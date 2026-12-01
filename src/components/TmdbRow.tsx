@@ -16,19 +16,19 @@ const TmdbRow = ({ title, items, isLoading, type, viewAll, ranked }: TmdbRowProp
   if (!isLoading && (!items || items.length === 0)) return null;
 
   return (
-    <section className="mb-5 md:mb-7">
-      <div className="flex items-center justify-between px-[4%] mb-2 md:mb-3">
-        <h2 className="font-serif text-lg md:text-2xl tracking-tight text-foreground">{title}</h2>
+    <section className="mb-7 md:mb-9">
+      <div className="mb-3 flex items-center justify-between px-[4%] md:mb-4">
+        <h2 className="text-lg font-bold tracking-tight text-foreground sm:text-xl md:text-2xl">{title}</h2>
         {viewAll && (
-          <Link to={viewAll} className="flex items-center gap-0.5 text-[10px] md:text-xs text-primary font-semibold hover:underline">
-            All <ChevronRight className="w-3 h-3" />
+          <Link to={viewAll} className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-semibold text-primary hover:bg-primary/10 hover:underline">
+            View all <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         )}
       </div>
-      <div className="flex gap-2.5 md:gap-4 px-[4%] overflow-x-auto scrollbar-hide pb-2 snap-x snap-proximity">
+      <div className="flex snap-x snap-proximity gap-3 overflow-x-auto px-[4%] pb-3 scrollbar-hide md:gap-5">
         {isLoading
           ? Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="flex-shrink-0 w-[104px] sm:w-[124px] md:w-[146px] aspect-[2/3] rounded-xl bg-card animate-pulse" />
+              <div key={i} className="aspect-[2/3] w-[112px] flex-shrink-0 animate-pulse rounded-lg bg-card sm:w-[132px] md:w-[154px] lg:w-[172px]" />
             ))
           : items!.slice(0, 20).map((item, idx) => (
               <TmdbCard

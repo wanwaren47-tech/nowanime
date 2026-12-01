@@ -20,7 +20,7 @@ const TmdbCard = ({ item, type, width, fill, rank }: TmdbCardProps) => {
 
   const sizingClass = fill
     ? "w-full"
-    : "w-[104px] sm:w-[124px] md:w-[146px] lg:w-[158px]";
+    : "w-[112px] sm:w-[132px] md:w-[154px] lg:w-[172px]";
   const inlineStyle = !fill && width ? { width, minWidth: width } : undefined;
 
   const card = (
@@ -29,7 +29,7 @@ const TmdbCard = ({ item, type, width, fill, rank }: TmdbCardProps) => {
       className={`group flex-shrink-0 snap-start ${sizingClass}`}
       style={inlineStyle}
     >
-      <div className="aspect-[2/3] rounded-xl overflow-hidden relative bg-surface-2 ring-1 ring-white/[0.06] shadow-[0_10px_30px_-18px_rgba(0,0,0,0.9)] transition-all duration-300 group-hover:-translate-y-1.5 group-hover:ring-primary/50">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2 ring-1 ring-white/[0.06] shadow-[0_10px_30px_-18px_rgba(0,0,0,0.9)] transition-all duration-300 group-hover:-translate-y-1.5 group-hover:ring-primary/50">
         <img
           src={poster}
           alt={item.title}
@@ -51,8 +51,8 @@ const TmdbCard = ({ item, type, width, fill, rank }: TmdbCardProps) => {
           {subDubLabel(item.id, item.original_language)}
         </div>
         <div className="absolute inset-x-0 bottom-0 p-2">
-          <p className="text-[11px] md:text-[12px] font-semibold text-white line-clamp-1">{item.title}</p>
-          {year && <p className="text-[9px] md:text-[10px] text-white/55">{year}</p>}
+          <p className="line-clamp-1 text-[12px] font-semibold text-white md:text-[13px]">{item.title}</p>
+          {year && <p className="text-[10px] text-white/65 md:text-[11px]">{year}</p>}
         </div>
       </div>
     </Link>
