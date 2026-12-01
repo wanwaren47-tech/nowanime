@@ -92,13 +92,13 @@ const TopBar = () => {
           <div className="hidden lg:flex flex-1 justify-center min-w-0 px-2">
             <div
               aria-label="Advertisement"
-              className="w-full max-w-[468px] h-10 rounded-md bg-white/[0.03] border border-white/[0.05] flex items-center justify-center overflow-hidden"
+              className="flex h-[60px] w-full max-w-[468px] items-center justify-center overflow-hidden rounded-md border border-white/[0.05] bg-white/[0.03]"
             >
               <iframe
                 title="topnav-ad"
                 scrolling="no"
                 frameBorder={0}
-                srcDoc={`<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;height:100%}#c{width:100%;height:100%;display:flex;align-items:center;justify-content:center}</style></head><body><script async data-cfasync='false' src='https://bauval.org/21/ca7a2b2c8c62f0a066879d3eeafee21a'><\/script><div id='container-ca7a2b2c8c62f0a066879d3eeafee21a'></div></body></html>`}
+                srcDoc={`<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body{margin:0;padding:0;width:468px;height:60px;background:transparent;overflow:hidden}body{display:flex;align-items:center;justify-content:center}#container-ca7a2b2c8c62f0a066879d3eeafee21a{width:468px;height:60px;overflow:hidden}</style></head><body><script async fetchpriority='high' data-cfasync='false' src='https://bauval.org/21/ca7a2b2c8c62f0a066879d3eeafee21a'></script><div id='container-ca7a2b2c8c62f0a066879d3eeafee21a'></div></body></html>`}
                 className="w-full h-full block border-0"
               />
             </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const KEY = "2136969b862789c9341bdd04bd3227e9";
-const HTML = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:300px;height:250px;overflow:hidden;background:transparent}</style></head><body><script>atOptions={'key':'${KEY}','format':'iframe','height':250,'width':300,'params':{}};<\/script><script src="https://bauval.org/22/${KEY}"><\/script></body></html>`;
+const HTML = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:300px;height:250px;overflow:hidden;background:transparent}body{display:flex;align-items:flex-start;justify-content:center}</style></head><body><script>atOptions={'key':'${KEY}','format':'iframe','height':250,'width':300,'params':{}};</script><script data-cfasync="false" src="https://bauval.org/22/${KEY}"></script></body></html>`;
 
 /** Independent document per placement prevents atOptions collisions. */
 const RectangleAd = () => {

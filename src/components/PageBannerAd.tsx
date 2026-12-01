@@ -5,7 +5,7 @@ const AD_SRC = `https://bauval.org/22/${AD_KEY}`;
 const CREATIVE_WIDTH = 468;
 const CREATIVE_HEIGHT = 60;
 
-const AD_HTML = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:468px;height:60px;overflow:hidden;background:transparent}</style></head><body><script>atOptions={'key':'${AD_KEY}','format':'iframe','height':60,'width':468,'params':{}};<\/script><script src="${AD_SRC}"><\/script></body></html>`;
+const AD_HTML = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:468px;height:60px;overflow:hidden;background:transparent}body{display:flex;align-items:flex-start;justify-content:center}</style></head><body><script>atOptions={'key':'${AD_KEY}','format':'iframe','height':60,'width':468,'params':{}};</script><script data-cfasync="false" src="${AD_SRC}"></script></body></html>`;
 
 const PageBannerAd = ({ className = "" }: { className?: string }) => {
   const frameWrapRef = useRef<HTMLDivElement>(null);
