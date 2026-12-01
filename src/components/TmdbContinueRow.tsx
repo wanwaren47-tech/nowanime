@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Play } from "lucide-react";
 import { img } from "@/lib/tmdb";
+import { HISTORY_CHANGE_EVENT } from "@/lib/recentSearches";
 
 interface ContinueItem {
   id: number;
@@ -26,20 +27,7 @@ export const recordContinue = (item: Omit<ContinueItem, "updatedAt">) => {
     );
     filtered.unshift({ ...item, updatedAt: Date.now() });
     localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered.slice(0, 24)));
-  } catch {
-    // ignore
-  }
-};
-
-const seedIfEmpty = () => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw && JSON.parse(raw).length > 0) return;
-    const seed: ContinueItem[] = [
-      { id: 157336, type: "movie", title: "Interstellar", poster_path: "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg", progress: 35, updatedAt: Date.now() - 1000 * 60 * 60 },
-      { id: 1399, type: "tv", title: "Game of Thrones", poster_path: "/u3bZgnGQ9T01sWNhyveQz0wH0Hl.jpg", season: 1, episode: 3, progress: 60, updatedAt: Date.now() - 1000 * 60 * 60 * 5 },
-    ];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+    window.dispatchEvent(new Event(HISTORY_CHANGE_EVENT));
   } catch {
     // ignore
   }
@@ -49,13 +37,24 @@ const TmdbContinueRow = () => {
   const [items, setItems] = useState<ContinueItem[]>([]);
 
   useEffect(() => {
-    seedIfEmpty();
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setItems(JSON.parse(raw));
-    } catch {
-      // ignore
-    }
+    const refresh = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        setItems(raw ? JSON.parse(raw) : []);
+      } catch {
+        setItems([]);
+      }
+    };
+
+    refresh();
+    window.addEventListener("storage", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener(HISTORY_CHANGE_EVENT, refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener(HISTORY_CHANGE_EVENT, refresh);
+    };
   }, []);
 
   if (items.length === 0) return null;

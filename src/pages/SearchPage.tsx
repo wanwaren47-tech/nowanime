@@ -7,6 +7,7 @@ import SEO from "@/components/SEO";
 import InlineAdRow from "@/components/InlineAdRow";
 
 import { fetchList, searchTv, img, type TmdbItem } from "@/lib/tmdb";
+import { recordRecentSearch } from "@/lib/recentSearches";
 
 // Anime-only search: TMDB tv genre 16 (Animation) + Japanese origin.
 const searchAnime = async (q: string): Promise<TmdbItem[]> => {
@@ -117,10 +118,16 @@ const SearchPage = () => {
   });
 
   const handleSearch = (q: string) => {
-    setSearchQuery(q.trim());
-    setSearchParams(q.trim() ? { q: q.trim() } : {});
+    const normalized = q.trim();
+    if (normalized) recordRecentSearch(normalized);
+    setSearchQuery(normalized);
+    setSearchParams(normalized ? { q: normalized } : {});
     setSuggestOpen(false);
   };
+
+  useEffect(() => {
+    if (initialQ.trim()) recordRecentSearch(initialQ);
+  }, [initialQ]);
 
   const openItem = (item: TmdbItem) => navigate(`/tv/${item.id}`);
 

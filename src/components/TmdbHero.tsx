@@ -11,22 +11,26 @@ interface TmdbHeroProps {
 }
 
 const SLIDE_DURATION = 12000;
-const BUTTON_DELAY = 1800;
-const FADE_OUT = 1400;
+
+const GENRE_NAMES: Record<number, string> = {
+  10759: "Action",
+  10765: "Fantasy",
+  10749: "Romance",
+  35: "Comedy",
+  18: "Drama",
+  9648: "Mystery",
+  80: "Crime",
+};
 
 const TmdbHero = ({ isLoading }: TmdbHeroProps) => {
   const { data } = useTrendingAnime();
   const slides = (data || []).slice(0, 5);
   const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<"in" | "buttons" | "out">("in");
 
   useEffect(() => {
     if (slides.length === 0) return;
-    setPhase("in");
-    const t1 = setTimeout(() => setPhase("buttons"), BUTTON_DELAY);
-    const t2 = setTimeout(() => setPhase("out"), SLIDE_DURATION - FADE_OUT);
-    const t3 = setTimeout(() => setIndex((i) => (i + 1) % slides.length), SLIDE_DURATION);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+    const timer = setInterval(() => setIndex((current) => (current + 1) % slides.length), SLIDE_DURATION);
+    return () => clearInterval(timer);
   }, [index, slides.length]);
 
   if (isLoading || slides.length === 0) {
@@ -37,11 +41,10 @@ const TmdbHero = ({ isLoading }: TmdbHeroProps) => {
   const backdrop = img(item.backdrop_path, "original") || img(item.poster_path, "original");
   const title = item.name || item.title;
   const year = (item.first_air_date || item.release_date || "").slice(0, 4);
-  const fadeImg = phase === "out" ? "opacity-0" : "opacity-100";
-  const showButtons = phase === "buttons";
+  const genres = (item.genre_ids || []).map((id: number) => GENRE_NAMES[id]).filter(Boolean).slice(0, 2);
 
   return (
-    <div className="relative w-full h-[42vh] sm:h-[55vh] md:h-[72vh] overflow-hidden">
+    <section aria-label="Featured anime" className="relative w-full h-[min(70svh,620px)] min-h-[430px] overflow-hidden sm:min-h-[500px]">
       <img
         key={item.id}
         src={backdrop}
@@ -50,56 +53,49 @@ const TmdbHero = ({ isLoading }: TmdbHeroProps) => {
         height={1080}
         fetchPriority="high"
         decoding="async"
-        style={{ transitionDuration: phase === "out" ? `${FADE_OUT}ms` : "1800ms" }}
-        className={`absolute inset-0 w-full h-full object-cover transition-opacity ease-out scale-105 ${fadeImg}`}
+        className="absolute inset-0 h-full w-full scale-105 object-cover"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/40 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/45 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/35 to-transparent" />
 
-      <div className={`absolute bottom-8 md:bottom-20 left-0 right-0 px-[5%] max-w-3xl transition-opacity duration-500 ${phase === "out" ? "opacity-0" : "opacity-100"}`}>
-        <span
-          className="text-[10px] md:text-xs font-extrabold uppercase tracking-widest"
-          style={{ background: "var(--gradient-primary)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}
-        >
-          #{index + 1} Spotlight Anime
+      <div className="absolute bottom-12 left-0 right-0 max-w-3xl px-5 sm:bottom-16 sm:px-[5%] md:bottom-20">
+        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary sm:text-xs">
+          Featured anime · {index + 1} of {slides.length}
         </span>
-        <h1 key={`t-${item.id}`} className="mt-1.5 text-2xl md:text-5xl font-extrabold text-foreground leading-tight drop-shadow-2xl animate-fade-in">
+        <h1 key={`t-${item.id}`} className="mt-2 text-3xl font-bold leading-tight text-foreground drop-shadow-2xl sm:text-4xl md:text-5xl">
           {title}
         </h1>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] md:text-sm text-foreground/90">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[10px] text-foreground/90 sm:text-xs">
           {item.vote_average > 0 && (
             <span className="inline-flex items-center gap-1 rounded-sm bg-surface-2 px-2 py-0.5 font-semibold">
               <Star className="w-3 h-3 text-primary fill-primary" /> {item.vote_average.toFixed(1)}
             </span>
           )}
-          <span className="inline-flex items-center rounded-sm bg-surface-2 px-2 py-0.5">Anime</span>
+          {genres.map((genre: string) => (
+            <span key={genre} className="inline-flex items-center rounded-sm bg-surface-2 px-2 py-0.5">{genre}</span>
+          ))}
           {year && <span className="inline-flex items-center rounded-sm bg-surface-2 px-2 py-0.5">{year}</span>}
-          <span className="inline-flex items-center rounded-sm bg-surface-2 px-2 py-0.5">HD · SUB</span>
         </div>
-        <p className="hidden md:block mt-3 text-sm md:text-base text-foreground/80 line-clamp-3 max-w-xl">{item.overview}</p>
+        <p className="mt-3 max-w-xl line-clamp-2 text-xs leading-relaxed text-foreground/80 sm:text-sm md:line-clamp-3 md:text-base">{item.overview}</p>
 
-        <div
-          className={`mt-3 md:mt-5 flex gap-2 md:gap-3 transition-all duration-500 ${
-            showButtons ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3 pointer-events-none"
-          }`}
-        >
+        <div className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-3">
           <Link
             to={`/watch/tv/${item.id}/1/1`}
-            className="inline-flex items-center gap-2 rounded-full px-4 md:px-6 py-2 md:py-2.5 text-xs md:text-sm font-semibold text-primary-foreground transition hover:brightness-110 active:scale-[0.98]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:brightness-110 active:scale-[0.98] sm:px-6"
             style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-primary)" }}
           >
-            <Play className="w-3.5 h-3.5 fill-current" /> Watch
+            <Play className="h-4 w-4 fill-current" /> Watch Now
           </Link>
           <Link
             to={`/tv/${item.id}`}
-            className="inline-flex items-center gap-2 rounded-full bg-surface-2 px-4 md:px-6 py-2 md:py-2.5 text-xs md:text-sm font-semibold text-foreground transition hover:bg-surface"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-white/20 bg-black/25 px-5 py-2.5 text-sm font-semibold text-foreground backdrop-blur transition hover:bg-white/10 sm:px-6"
           >
-            <Info className="w-3.5 h-3.5" /> Info
+            <Info className="h-4 w-4" /> More Details
           </Link>
         </div>
       </div>
 
-      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
+      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
         {slides.map((_, i) => (
           <button
             key={i}
@@ -109,7 +105,7 @@ const TmdbHero = ({ isLoading }: TmdbHeroProps) => {
           />
         ))}
       </div>
-    </div>
+    </section>
   );
 };
 

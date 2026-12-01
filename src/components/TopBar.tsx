@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate, NavLink } from "react-router-dom";
-import { Search, X, Menu, Home, Flame, Library, User, Bookmark, Heart, Settings, Shield, Download } from "lucide-react";
+import { Search, X, Menu, Home, Flame, Library, User, Bookmark, Heart, Settings, Shield, Download, Bell } from "lucide-react";
 import { useState, useEffect } from "react";
 import ThemeToggle from "./ThemeToggle";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +9,7 @@ const primaryNav = [
   { to: "/search", label: "Explore", icon: ExploreSquares },
   { to: "/trending", label: "Trending", icon: Flame },
   { to: "/library", label: "Library", icon: Library },
-  { to: "/profile", label: "Profile", icon: User },
+  { to: "/my-list", label: "My List", icon: Bookmark },
 ];
 
 const mobileNav = [
@@ -44,6 +44,7 @@ const TopBar = () => {
   const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [signedIn, setSignedIn] = useState(false);
 
@@ -61,6 +62,7 @@ const TopBar = () => {
 
   useEffect(() => {
     setDrawerOpen(false);
+    setNotificationsOpen(false);
   }, [location.pathname]);
 
   const handleSearch = () => {
@@ -144,15 +146,33 @@ const TopBar = () => {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search anime…"
-                className="w-40 lg:w-56 bg-transparent text-sm outline-none placeholder:text-foreground/50"
+                placeholder="Search anime, genres, characters..."
+                className="w-40 bg-transparent text-sm outline-none placeholder:text-foreground/50 lg:w-64"
                 aria-label="Search anime"
               />
             </div>
           </form>
 
-          {/* Right cluster (install + search + account) */}
+          {/* Right cluster (install + notifications + account) */}
           <div className="flex items-center gap-1.5 md:gap-2 flex-shrink-0">
+            <div className="relative hidden md:block">
+              <button
+                type="button"
+                aria-label="Notifications"
+                aria-expanded={notificationsOpen}
+                onClick={() => setNotificationsOpen((open) => !open)}
+                className="grid h-9 w-9 place-items-center rounded-full text-foreground/75 transition hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Bell className="h-4 w-4" />
+              </button>
+              {notificationsOpen && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-lg border border-border bg-card p-4 shadow-xl">
+                  <p className="text-sm font-semibold text-foreground">Notifications</p>
+                  <p className="mt-3 text-xs text-muted-foreground">You're all caught up.</p>
+                </div>
+              )}
+            </div>
+
             <Link
               to="/install"
               className="inline-flex items-center gap-1 md:gap-1.5 rounded-full bg-primary px-2.5 md:px-3.5 py-1 md:py-2 text-[10px] md:text-[12px] font-bold uppercase tracking-wide text-primary-foreground whitespace-nowrap"
@@ -190,6 +210,14 @@ const TopBar = () => {
                 Sign in
               </Link>
             )}
+            <Link
+              to="/settings"
+              aria-label="Settings"
+              title="Settings"
+              className="hidden md:grid h-9 w-9 place-items-center rounded-full text-foreground/75 transition hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Settings className="h-4 w-4" />
+            </Link>
             <div className="hidden md:block"><ThemeToggle /></div>
           </div>
 
