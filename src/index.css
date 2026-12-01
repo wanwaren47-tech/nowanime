@@ -2,63 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ==========================================
-   NowAnime — solar red, orange and magenta noir
-   ========================================== */
+/* AniPM-inspired obsidian theme with a white accent and soft cool highlights. */
 :root {
-  --bg-pure: #0d0d0e;
-  --bg-card: #17171a;
-  --accent: #f04430;
-  --text-main: #f7f3f1;
-  --text-muted: #9a9497;
+  --bg-pure: #0b0d11;
+  --bg-card: #12151b;
+  --accent: #e8eefc;
+  --text-main: #f4f6fb;
+  --text-muted: #9aa3b2;
 }
 
 @layer base {
   :root {
-    --background: 240 6% 5%;
-    --foreground: 20 20% 96%;
-    --card: 240 5% 9%;
-    --card-foreground: 20 15% 95%;
-    --popover: 240 5% 9%;
-    --popover-foreground: 20 15% 95%;
-    --primary: 7 86% 56%;
-    --primary-foreground: 20 20% 98%;
-    --secondary: 240 5% 14%;
-    --secondary-foreground: 20 15% 95%;
-    --muted: 240 5% 13%;
-    --muted-foreground: 345 7% 65%;
-    --accent: 328 72% 55%;
-    --accent-foreground: 20 20% 98%;
+    --background: 220 18% 5%;
+    --foreground: 220 28% 96%;
+    --card: 220 16% 8%;
+    --card-foreground: 220 28% 96%;
+    --popover: 220 16% 9%;
+    --popover-foreground: 220 28% 96%;
+    --primary: 220 35% 96%;
+    --primary-foreground: 220 18% 8%;
+    --secondary: 220 13% 13%;
+    --secondary-foreground: 220 28% 96%;
+    --muted: 220 13% 13%;
+    --muted-foreground: 220 10% 65%;
+    --accent: 215 42% 76%;
+    --accent-foreground: 220 18% 8%;
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 240 5% 18%;
-    --input: 240 5% 16%;
-    --ring: 7 86% 56%;
+    --border: 220 12% 18%;
+    --input: 220 13% 13%;
+    --ring: 220 35% 88%;
     --radius: 0.875rem;
 
-    --surface: 240 5% 9%;
-    --surface-2: 240 5% 14%;
+    --surface: 220 16% 8%;
+    --surface-2: 220 13% 13%;
 
-    --bb-purple: 328 72% 55%;
-    --bb-cyan: 20 92% 56%;
-    --bb-pink: 328 72% 55%;
-    --bb-gold: 31 96% 55%;
-    --bb-indigo: 345 82% 56%;
-    --bb-emerald: 7 86% 56%;
-    --bb-rose: 345 82% 56%;
-    --bb-amber: 31 96% 55%;
+    --bb-purple: 220 45% 78%;
+    --bb-cyan: 207 100% 72%;
+    --bb-pink: 28 75% 78%;
+    --bb-gold: 34 85% 72%;
+    --bb-indigo: 220 45% 78%;
+    --bb-emerald: 207 100% 72%;
+    --bb-rose: 28 75% 78%;
+    --bb-amber: 34 85% 72%;
 
-    --sidebar-background: 240 6% 4%;
-    --sidebar-foreground: 20 15% 95%;
-    --sidebar-primary: 7 86% 56%;
-    --sidebar-primary-foreground: 240 10% 6%;
-    --sidebar-accent: 240 5% 14%;
-    --sidebar-accent-foreground: 20 15% 95%;
-    --sidebar-border: 240 5% 18%;
-    --sidebar-ring: 7 86% 56%;
+    --sidebar-background: 220 18% 4%;
+    --sidebar-foreground: 220 28% 96%;
+    --sidebar-primary: 220 35% 96%;
+    --sidebar-primary-foreground: 220 18% 8%;
+    --sidebar-accent: 220 13% 13%;
+    --sidebar-accent-foreground: 220 28% 96%;
+    --sidebar-border: 220 12% 18%;
+    --sidebar-ring: 220 35% 88%;
 
-    --gradient-primary: linear-gradient(135deg, hsl(328 72% 55%), hsl(7 86% 56%) 58%, hsl(31 96% 55%));
-    --shadow-primary: 0 18px 40px -18px hsl(7 86% 56% / 0.5);
+    --gradient-primary: linear-gradient(120deg, #9cc3ff 0%, #e8eefc 55%, #ffc39a 100%);
+    --shadow-primary: 0 18px 40px -18px hsl(215 42% 76% / 0.28);
   }
 
   .light {
@@ -68,21 +66,22 @@
     --card-foreground: 240 8% 12%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 8% 12%;
-    --primary: 351 34% 52%;
+    --primary: 215 48% 42%;
     --primary-foreground: 0 0% 100%;
     --secondary: 30 15% 92%;
     --secondary-foreground: 240 8% 12%;
     --muted: 30 15% 94%;
     --muted-foreground: 240 5% 40%;
-    --accent: 351 30% 62%;
+    --accent: 215 38% 55%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 100%;
     --border: 30 12% 88%;
     --input: 30 12% 88%;
-    --ring: 351 34% 52%;
+    --ring: 215 48% 42%;
     --surface: 30 18% 95%;
     --surface-2: 30 15% 91%;
+    --gradient-primary: linear-gradient(120deg, #4879b8 0%, #719bd1 55%, #ce906c 100%);
   }
 }
 
@@ -158,29 +157,29 @@
     background-clip: text;
   }
   .glass {
-    background: hsla(240, 6%, 8%, 0.74);
+    background: hsla(220, 18%, 8%, 0.78);
     backdrop-filter: blur(16px);
-    border: 1px solid hsla(351, 20%, 40%, 0.22);
+    border: 1px solid hsl(var(--border) / 0.8);
   }
   .glass-light {
-    background: hsla(240, 6%, 14%, 0.55);
+    background: hsla(220, 13%, 13%, 0.58);
     backdrop-filter: blur(12px);
   }
   .glow-purple,
   .glow-cyan,
   .glow-bb,
-  .glow-na { box-shadow: 0 0 24px hsla(351, 38%, 64%, 0.45); }
+  .glow-na { box-shadow: 0 0 24px hsl(var(--accent) / 0.28); }
 }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 hsla(351, 38%, 64%, 0.5); }
-  50% { box-shadow: 0 0 0 8px hsla(351, 38%, 64%, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--accent) / 0.35); }
+  50% { box-shadow: 0 0 0 8px hsl(var(--accent) / 0); }
 }
 
 @keyframes neonPulse {
-  0%, 100% { box-shadow: 0 0 14px 2px hsla(351,38%,64%,0.55), 0 0 30px 4px hsla(351,38%,64%,0.35), inset 0 0 12px hsla(351,38%,64%,0.35); }
-  50%      { box-shadow: 0 0 22px 4px hsla(351,38%,64%,0.85), 0 0 46px 8px hsla(351,38%,64%,0.55), inset 0 0 18px hsla(351,38%,64%,0.5); }
+  0%, 100% { box-shadow: 0 0 10px 1px hsl(var(--accent) / 0.2), inset 0 0 8px hsl(var(--accent) / 0.08); }
+  50%      { box-shadow: 0 0 16px 3px hsl(var(--accent) / 0.35), inset 0 0 12px hsl(var(--accent) / 0.14); }
 }
 
 @keyframes flameBurn {
@@ -214,8 +213,8 @@
   .burning-flame { animation: none; }
 }
 .neon-playing {
-  animation: neonPulse 1.8s ease-in-out infinite;
-  border: 1.5px solid hsla(351,38%,64%,0.85);
+  animation: neonPulse 2.2s ease-in-out infinite;
+  border: 1.5px solid hsl(var(--accent) / 0.75);
 }
 
 @keyframes adsGlow {

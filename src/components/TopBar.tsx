@@ -103,12 +103,9 @@ const TopBar = () => {
                 className={({ isActive }) =>
                   `flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors ${
                     isActive
-                      ? "text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                   }`
-                }
-                style={({ isActive }: any) =>
-                  isActive ? { background: "var(--gradient-primary)" } : undefined
                 }
               >
                 <Icon className={`w-3.5 h-3.5 ${label === "Trending" ? "burning-flame" : ""}`} />

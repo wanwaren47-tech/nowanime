@@ -15,6 +15,7 @@ import { findAniListId } from "@/lib/anilist";
 
 // Embed-only player. No backend / edge functions involved.
 export type ServerId = string;
+const ANIGATO_ACCENT = "9cc3ff";
 
 interface Server {
   id: string;
@@ -24,12 +25,13 @@ interface Server {
   protection?: "optional" | "default-on";
 }
 
-export const PLAYER_SERVERS: Server[] = [
+const PLAYER_SERVERS: Server[] = [
   {
     id: "anigato",
     label: "AniGato",
-    movie: (id) => `https://anigato.lol/embed/movie/${id}?accent=ef3b28`,
-    tv: (id, s, e) => `https://anigato.lol/embed/series/${id}/${s}/${e}?accent=ef3b28`,
+    protection: "optional",
+    movie: (id) => `https://anigato.lol/embed/movie/${id}?accent=${ANIGATO_ACCENT}`,
+    tv: (id, s, e) => `https://anigato.lol/embed/series/${id}/${s}/${e}?accent=${ANIGATO_ACCENT}`,
   },
   {
     id: "cinesrc",
@@ -91,7 +93,6 @@ export const PLAYER_SERVERS: Server[] = [
   },
 ];
 
-// No popup or top-navigation permissions: blocked ad redirects cannot leave the app.
 const PROTECTED_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock";
 
 type LockableOrientation = ScreenOrientation & {
@@ -171,8 +172,8 @@ const MoviePlayer = ({
   const src = useMemo(() => {
     if (type !== "tv") return server.movie(tmdbId);
     if (needsAniList) {
-      if (anilistId === undefined) return "about:blank";
-      if (anilistId) return `https://anigato.lol/embed/anime/${anilistId}/${episode}?accent=ef3b28`;
+      if (anilistId === undefined) return server.tv(tmdbId, season, episode);
+      if (anilistId) return `https://anigato.lol/embed/anime/${anilistId}/${episode}?accent=${ANIGATO_ACCENT}`;
     }
     return server.tv(tmdbId, season, episode);
   }, [server, type, tmdbId, season, episode, needsAniList, anilistId]);
@@ -202,7 +203,7 @@ const MoviePlayer = ({
     <div className="w-full bg-background">
       <div ref={containerRef} className="relative w-full aspect-video overflow-hidden bg-card">
         <iframe
-          key={`${src}-${reloadKey}-${isProtected ? "protected" : "standard"}`}
+          key={`${src}-${reloadKey}`}
           src={src}
           title={title ? `${title} player` : "Player"}
           className="absolute inset-0 h-full w-full bg-card"
@@ -230,7 +231,7 @@ const MoviePlayer = ({
         <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">
         {supportsProtection && (
           <Button type="button" variant={isProtected ? "default" : "ghost"}
-            aria-pressed={isProtected} aria-label="Turn off ads"
+            aria-pressed={isProtected} aria-label={isProtected ? "Allow ads and redirects" : "Turn off ads"}
             onClick={() => setProtectionSettings((settings) => ({ ...settings, [server.id]: !isProtected }))}
             title={isProtected ? "Allow ads and redirects" : "Turn off ads and redirects"}
             className={cn(
@@ -238,7 +239,7 @@ const MoviePlayer = ({
               !isProtected && "ads-glow",
             )}>
             {isProtected ? <ShieldCheck className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
-            <span className="hidden sm:inline">Turn off ads</span>
+            <span className="hidden sm:inline">{isProtected ? "Ads off" : "Turn off ads"}</span>
           </Button>
         )}
         <Button
@@ -302,11 +303,6 @@ const MoviePlayer = ({
         </Button>
         </div>
       </div>
-      {supportsProtection && (
-        <p className="border-t border-border/60 px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
-          Turn off ads to block popups and redirects away from the app. If you see something like "sandboxed" or the video won't play, switch it off to watch normally.
-        </p>
-      )}
     </div>
   );
 };

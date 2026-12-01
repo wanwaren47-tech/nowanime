@@ -3,7 +3,7 @@ import { ArrowLeft, Download, Check, ChevronDown } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import UpNextOverlay from "@/components/player/UpNextOverlay";
 import { getNextEpisode, getAutoplayEnabled } from "@/lib/autoplay";
-import MoviePlayer, { ServerId } from "@/components/MoviePlayer";
+import MoviePlayer from "@/components/MoviePlayer";
 import SEO from "@/components/SEO";
 import InlineAdRow from "@/components/InlineAdRow";
 import TmdbRow from "@/components/TmdbRow";
@@ -12,8 +12,28 @@ import PageBannerAd from "@/components/PageBannerAd";
 import WatchAdSidebar from "@/components/WatchAdSidebar";
 import { useTvDetail, useTvSeason, useTvExternalIds } from "@/hooks/useTmdb";
 import { useTrendingAnime, usePopularAnime, useTopRatedAnime } from "@/hooks/useAnimeContent";
-import { img } from "@/lib/tmdb";
+import { img, type TmdbItem } from "@/lib/tmdb";
 import { recordContinue } from "@/components/TmdbContinueRow";
+
+interface TvSeasonSummary {
+  id: number;
+  season_number: number;
+}
+
+interface TvEpisode {
+  id: number;
+  episode_number: number;
+  name?: string | null;
+  still_path?: string | null;
+  runtime?: number | null;
+}
+
+interface CastMember {
+  credit_id?: string;
+  id: number;
+  name: string;
+  profile_path: string | null;
+}
 
 const TvWatchPage = () => {
   const { tmdbId, season, episode } = useParams<{ tmdbId: string; season: string; episode: string }>();
@@ -22,11 +42,11 @@ const TvWatchPage = () => {
   const seasonNum = Number(season || 1);
   const episodeNum = Number(episode || 1);
   const [activeSeason, setActiveSeason] = useState<number>(seasonNum);
-  const [server, setServer] = useState<ServerId>("anigato");
   useEffect(() => setActiveSeason(seasonNum), [seasonNum]);
   const seasonQuery = useTvSeason(tmdbId, activeSeason);
-  const seasons = (data?.seasons || []).filter((s: any) => s.season_number > 0);
-  const cast = (data?.credits?.cast || []).slice(0, 15);
+  const seasons = ((data?.seasons || []) as TvSeasonSummary[]).filter((s) => s.season_number > 0);
+  const cast = ((data?.credits?.cast || []) as CastMember[]).slice(0, 15);
+  const episodes = (seasonQuery.data?.episodes || []) as TvEpisode[];
   const trending = useTrendingAnime();
   const popular = usePopularAnime();
   const topRated = useTopRatedAnime();
@@ -44,7 +64,7 @@ const TvWatchPage = () => {
     }
   }, [data, seasonNum, episodeNum]);
 
-  const upNextList = (trending.data || []).slice(0, 15);
+  const upNextList: TmdbItem[] = (trending.data || []).slice(0, 15);
   const [upNext, setUpNext] = useState<{ season: number; episode: number } | null>(null);
 
   const handleEnded = async () => {
@@ -91,8 +111,6 @@ const TvWatchPage = () => {
                 type="tv"
                 season={seasonNum}
                 episode={episodeNum}
-                serverId={server}
-                onServerChange={setServer}
                 title={data?.name}
                 year={(data?.first_air_date || "").slice(0, 4)}
                 poster={data?.poster_path ? img(data.poster_path, "w500") : null}
@@ -119,13 +137,13 @@ const TvWatchPage = () => {
                  <p className="text-[10.5px] text-muted-foreground mt-0.5">Season {seasonNum} · Episode {episodeNum}</p>
               </div>
               {seasons.length > 0 && (
-                <div className="relative">
+                <div className="relative md:hidden">
                   <select
                     value={activeSeason}
                     onChange={(e) => setActiveSeason(Number(e.target.value))}
                     className="appearance-none bg-muted text-foreground text-[11px] pl-3 pr-7 py-1.5 rounded-lg border border-border"
                   >
-                    {seasons.map((s: any) => (
+                    {seasons.map((s) => (
                       <option key={s.id} value={s.season_number} className="bg-background">
                         Season {s.season_number}
                       </option>
@@ -136,18 +154,18 @@ const TvWatchPage = () => {
               )}
             </div>
 
-            <div className="mt-4 -mx-4">
+            <div className="mt-4 -mx-4 md:hidden">
               <InlineAdRow />
             </div>
 
-            <section className="mt-4">
+            <section className="mt-4 md:hidden">
               <h3 className="text-[12px] font-semibold text-white mb-2">Episodes</h3>
               <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1 -mx-4 px-4">
                 {seasonQuery.isLoading
                   ? Array.from({ length: 6 }).map((_, i) => (
                       <div key={i} className="flex-shrink-0 w-[110px] h-[68px] bg-white/5 rounded-lg animate-pulse" />
                     ))
-                  : (seasonQuery.data?.episodes || []).map((ep: any) => {
+                  : episodes.map((ep) => {
                       const isPlaying = activeSeason === seasonNum && ep.episode_number === episodeNum;
                       return (
                         <Link
@@ -177,7 +195,7 @@ const TvWatchPage = () => {
               </section>
             )}
 
-            <div className="mt-3 -mx-4">
+            <div className="mt-3 -mx-4 md:hidden">
               <InlineAdRow />
             </div>
 
@@ -185,7 +203,7 @@ const TvWatchPage = () => {
               <div className="mt-4">
                 <h3 className="text-[12px] font-semibold text-white mb-1.5">Cast</h3>
                 <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-                  {cast.map((c: any) => (
+                  {cast.map((c) => (
                     <div key={c.credit_id || c.id} className="flex-shrink-0 w-11 text-center">
                       <div className="w-11 h-11 rounded-full overflow-hidden bg-white/5 mx-auto">
                         <img src={img(c.profile_path, "w200") || "/placeholder.svg"} alt={c.name} loading="lazy" className="w-full h-full object-cover" />
@@ -196,7 +214,7 @@ const TvWatchPage = () => {
               </div>
             )}
 
-            <div className="mt-3 -mx-4">
+            <div className="mt-3 -mx-4 md:hidden">
               <InlineAdRow count={4} />
             </div>
 
@@ -215,18 +233,79 @@ const TvWatchPage = () => {
 
           <aside className="hidden md:block min-w-0 pt-1">
             <div className="sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto scrollbar-hide">
+              <section className="mb-5">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h3 className="text-[13px] font-semibold text-foreground">Episodes</h3>
+                  {seasons.length > 0 && (
+                    <select
+                      value={activeSeason}
+                      onChange={(e) => setActiveSeason(Number(e.target.value))}
+                      aria-label="Choose season"
+                      className="max-w-28 appearance-none rounded-md border border-border bg-secondary px-2 py-1 text-[11px] text-foreground"
+                    >
+                      {seasons.map((s) => (
+                        <option key={s.id} value={s.season_number} className="bg-background">
+                          Season {s.season_number}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+                <div className="max-h-[min(42vh,420px)] space-y-1 overflow-y-auto pr-1">
+                  {seasonQuery.isLoading ? (
+                    Array.from({ length: 5 }, (_, i) => (
+                      <div key={i} className="h-[62px] animate-pulse rounded-lg bg-secondary/60" />
+                    ))
+                  ) : seasonQuery.isError ? (
+                    <p className="rounded-lg border border-border px-3 py-4 text-xs text-muted-foreground">
+                      Episodes could not be loaded.
+                    </p>
+                  ) : (
+                    episodes.map((ep) => {
+                      const isPlaying = activeSeason === seasonNum && ep.episode_number === episodeNum;
+                      return (
+                        <Link
+                          key={ep.id}
+                          to={`/watch/tv/${data?.id || tmdbId}/${activeSeason}/${ep.episode_number}`}
+                          aria-current={isPlaying ? "page" : undefined}
+                          className={`grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-secondary/70 ${
+                            isPlaying ? "bg-secondary ring-1 ring-accent/50" : ""
+                          }`}
+                        >
+                          <div className="relative aspect-video overflow-hidden rounded-md bg-muted">
+                            {ep.still_path && (
+                              <img src={img(ep.still_path, "w300")} alt="" loading="lazy" className="h-full w-full object-cover" />
+                            )}
+                            <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[9px] font-semibold text-white">
+                              E{ep.episode_number}
+                            </span>
+                          </div>
+                          <div className="min-w-0">
+                            <p className="line-clamp-2 text-[11px] font-medium leading-snug text-foreground">
+                              {ep.name || `Episode ${ep.episode_number}`}
+                            </p>
+                            <p className="mt-1 text-[10px] text-muted-foreground">
+                              {ep.runtime ? `${ep.runtime} min` : `Episode ${ep.episode_number}`}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
               <PageBannerAd className="!px-0 !pt-0 mb-3" />
               <h3 className="text-[13px] font-semibold text-foreground mb-2">Recommended</h3>
               <div className="space-y-3">
-                {upNextList.map((m: any) => (
+                {upNextList.map((m) => (
                   <Link key={m.id} to={`/watch/tv/${m.id}/1/1`} className="grid grid-cols-[minmax(88px,1.15fr)_minmax(0,1fr)] gap-2 group">
                     <div className="relative aspect-video rounded-md overflow-hidden bg-muted border border-border">
                       {(m.backdrop_path || m.poster_path) && (
-                        <img src={img(m.backdrop_path || m.poster_path, "w300")} alt={m.name || m.title} loading="lazy" className="w-full h-full object-cover" />
+                        <img src={img(m.backdrop_path || m.poster_path, "w300")} alt={m.title} loading="lazy" className="w-full h-full object-cover" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11.5px] font-semibold text-foreground line-clamp-2 leading-snug">{m.name || m.title}</p>
+                      <p className="text-[11.5px] font-semibold text-foreground line-clamp-2 leading-snug">{m.title}</p>
                       <p className="text-[10px] text-muted-foreground mt-1">{(m.first_air_date || "").slice(0, 4)}{m.vote_average ? ` · ★ ${m.vote_average.toFixed(1)}` : ""}</p>
                     </div>
                   </Link>
